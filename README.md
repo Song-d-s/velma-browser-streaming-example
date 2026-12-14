@@ -4,7 +4,7 @@
 
 # Velma browser streaming example
 
-A small Node app. Open a page, click Start, talk into your microphone, and watch a live transcript (Velma speech-to-text streaming) and a synthetic voice check (Velma deepfake detection streaming) update as you speak. The Velma API key stays on the server.
+Show a live transcript on a web page while someone talks into their microphone, and check the voice for AI generation at the same time. This small Node app streams microphone audio from the browser to Velma speech-to-text streaming and Velma deepfake detection streaming through a relay, so the Velma API key stays on the server. Open a page, click Start, talk, and watch both update as you speak.
 
 <p align="center">
   <img src="docs/04-sample-synthetic.png" alt="The demo after playing a synthetic sample clip" width="60%">
@@ -27,6 +27,32 @@ npm start
 ```
 
 Open http://localhost:8000 and click Start. No microphone? Pick a clip in the sample list and click "Play a sample clip". It goes through the same pipeline.
+
+## Common questions
+
+### How do I stream microphone audio to a speech-to-text API without exposing my API key?
+
+Put a small relay between the page and the API. The browser opens a WebSocket to the relay with no key, and the relay opens the Velma connections with the key from `.env`. Velma has no short-lived browser tokens, so a key in the page would be visible to anyone who opens it. See [How it works](#how-it-works) and [Reuse the relay](#reuse-the-relay).
+
+### How does the browser capture and send the audio?
+
+An AudioWorklet ([`public/pcm-worklet.js`](public/pcm-worklet.js)) turns microphone input into signed 16-bit PCM at 16 kHz, mono, and the page sends it in chunks of about 100 ms. If the browser cannot open a 16 kHz audio context, the worklet downsamples and mixes to mono.
+
+### Can I check a voice for AI generation during a live web call?
+
+The relay accepts any client that sends 16 kHz `s16le` audio, so a call bridge can use it as well as a browser. Velma returns a synthetic, non-synthetic or no-content verdict for each window of up to 4 seconds, about once a second. See [What it shows](#what-it-shows).
+
+### What does it cost?
+
+Each browser session opens one stream to each model. Velma lists multilingual speech-to-text streaming at $0.06 per hour of audio, and Deepfake and Synthetic Voice Detection at $0.25 per hour with a minimum of $0.05 per API call ([pricing](https://www.modulate.ai/api-pricing?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m2_repo4), checked 2026-12-14).
+
+### Can I deploy it on Vercel?
+
+No. The relay holds WebSockets open, which Vercel serverless functions cannot do. Use a host such as Render, Railway or Fly. See [Deploying](#deploying).
+
+### Which browsers work?
+
+It is tested in Chromium. Firefox and Safari are not tested yet.
 
 ## How it works
 
@@ -125,6 +151,8 @@ All from `E2E_LIVE=1 npm run test:e2e`, using a fake microphone that plays `fixt
 - [Speech-to-text streaming](https://docs.modulate.ai/api-reference/stt/streaming?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m2_repo4) and [deepfake detection streaming](https://docs.modulate.ai/api-reference/svd/streaming?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m2_repo4)
 - [Transcription overview](https://docs.modulate.ai/get-started/stt?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m2_repo4) and [Deepfake Detection overview](https://docs.modulate.ai/get-started/deepfake?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m2_repo4)
 - [Authentication and rate limits](https://docs.modulate.ai/guides/authentication?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m2_repo4) and [FAQ](https://docs.modulate.ai/faq?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m2_repo4)
+- [Pricing](https://www.modulate.ai/api-pricing?utm_source=github&utm_medium=repo&utm_campaign=infrasity_m2_repo4)
+- Related Modulate repos: [deepfake-detection-starter](https://github.com/modulate-ai/deepfake-detection-starter) (check an uploaded clip, deploys to Vercel) · [velma-mcp](https://github.com/modulate-ai/velma-mcp) · [velma-skills](https://github.com/modulate-ai/velma-skills)
 
 ## Licence
 
